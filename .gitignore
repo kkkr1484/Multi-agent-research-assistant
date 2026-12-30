@@ -1,0 +1,8 @@
+node_modules/
+.env
+data/*.json
+*.log
+
+# Private interview prep notes (kept locally, excluded from public repo)
+INTERVIEW_PREP_GUIDE.md
+CHATGPT_INTERVIEW_CONTEXT.md

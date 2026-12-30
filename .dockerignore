@@ -1,0 +1,9 @@
+node_modules
+npm-debug.log
+.env
+data
+test
+*.md
+!README.md
+fastapi_reference
+.git

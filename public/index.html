@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgenticResearch | Multi-Agent AI Orchestration & RAG</title>
+  <meta name="description" content="4-Agent AI Research Assistant with cyclical state-graph orchestration, hybrid TF-IDF/embedding RAG, claim-level verification, SSE streaming, and full observability.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
+</head>
+<body>
+  <!-- Header & Navigation -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">AgenticResearch <span class="badge-tag">v2.5</span></h1>
+          <p class="brand-subtitle">Cyclical Multi-Agent RAG &amp; Verification</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="status-indicator" id="systemStatus" title="Checking engine status...">
+          <span class="pulse-dot" id="statusDot"></span>
+          <span id="statusText">Connecting...</span>
+        </div>
+        <button id="btnOpenDocs" class="btn-ghost" title="Browse, search, and ingest documents">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+          <span>Knowledge Base</span>
+        </button>
+        <button id="btnOpenHistory" class="btn-ghost" title="Inspect previous runs and replay checkpoints">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          <span>Run History</span>
+        </button>
+        <button id="btnOpenTelemetry" class="btn-ghost" title="Telemetry metrics and structured logs">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+          <span>Observability</span>
+        </button>
+        <button id="btnOpenArchitecture" class="btn-primary-outline" title="System architecture and API reference">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          <span>Architecture</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-layout">
+    <!-- Hero / Query Input Section -->
+    <section class="research-input-card">
+      <div class="card-glow-border"></div>
+      <div class="card-inner">
+        <div class="input-header">
+          <div>
+            <h2 class="section-title">Autonomous Multi-Agent Investigation</h2>
+            <p class="section-desc">
+              Submit any topic. Four specialized agents decompose queries, retrieve scored evidence from a persistent vector store, audit every claim with a conditional self-correction loop, and publish a cited briefing in real time.
+            </p>
+          </div>
+          <div class="tech-pill-group">
+            <span class="tech-pill">Cyclical StateGraph</span>
+            <span class="tech-pill">TF-IDF + Hybrid RAG</span>
+            <span class="tech-pill">Citation Guardrail</span>
+            <span class="tech-pill">SSE Streaming</span>
+          </div>
+        </div>
+
+        <form id="researchForm" class="research-form">
+          <div class="search-bar-wrap">
+            <div class="search-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </div>
+            <input
+              type="text"
+              id="topicInput"
+              class="topic-input"
+              maxlength="400"
+              placeholder="Ask a research question or try a preset below..."
+              required
+              autocomplete="off"
+            />
+            <button type="submit" id="btnRunPipeline" class="btn-launch">
+              <span id="btnRunLabel">Orchestrate Agents</span>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+          </div>
+        </form>
+
+        <div class="presets-row">
+          <span class="presets-label">Try a demo:</span>
+          <button type="button" class="preset-chip" data-topic="Multi-Agent System Architectures: LangGraph vs CrewAI vs AutoGen">
+            LangGraph vs CrewAI vs AutoGen
+          </button>
+          <button type="button" class="preset-chip" data-topic="Mitigating LLM Hallucinations in Multi-Stage Autonomous Research">
+            Hallucination Mitigation in RAG
+          </button>
+          <button type="button" class="preset-chip" data-topic="Security and Prompt-Injection Guardrails for Agentic Systems">
+            Agentic Security &amp; Guardrails
+          </button>
+          <button type="button" class="preset-chip preset-cycle" data-topic="Quantum Error Correction in Fault-Tolerant Qubits" title="Demonstrates the conditional retry loop when corpus coverage is low">
+            ↺ Trigger Retry Cycle (Out-of-Domain)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive State-Graph Visualization -->
+    <section class="pipeline-section">
+      <div class="section-top-row">
+        <div>
+          <h3 class="pipeline-heading">
+            <span class="glow-indicator"></span>
+            Cyclical State-Graph Orchestration Flow
+          </h3>
+          <p class="pipeline-hint">Click any completed node to inspect its input/output checkpoint snapshot.</p>
+        </div>
+        <div class="pipeline-header-right">
+          <span class="mode-chip" id="runModeChip" style="display: none;">--</span>
+          <span class="pipeline-status-badge" id="pipelineStateBadge">Standby</span>
+        </div>
+      </div>
+
+      <div class="agent-graph-container" id="agentGraphContainer">
+        <!-- Agent Node 1 -->
+        <button type="button" class="agent-node" id="agentNode1" data-agent="1">
+          <div class="node-badge">Node 01</div>
+          <div class="node-icon icon-coordinator">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          </div>
+          <div class="node-info">
+            <h4 class="node-title">Coordinator</h4>
+            <p class="node-role">Query Decomposition</p>
+          </div>
+          <div class="node-status-chip" id="node1Status">Idle</div>
+          <div class="node-metric" id="node1Metric">-- ms</div>
+        </button>
+
+        <div class="graph-connector" id="connector1">
+          <div class="connector-line"></div>
+          <div class="connector-arrow">&#9654;</div>
+        </div>
+
+        <!-- Agent Node 2 -->
+        <button type="button" class="agent-node" id="agentNode2" data-agent="2">
+          <div class="node-badge">Node 02</div>
+          <div class="node-icon icon-retriever">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+          </div>
+          <div class="node-info">
+            <h4 class="node-title">Retrieval</h4>
+            <p class="node-role">Hybrid Vector Search</p>
+          </div>
+          <div class="node-status-chip" id="node2Status">Idle</div>
+          <div class="node-metric" id="node2Metric">-- ms</div>
+        </button>
+
+        <div class="graph-connector" id="connector2">
+          <div class="connector-line"></div>
+          <div class="connector-arrow">&#9654;</div>
+        </div>
+
+        <!-- Agent Node 3 -->
+        <button type="button" class="agent-node" id="agentNode3" data-agent="3">
+          <div class="node-badge">Node 03</div>
+          <div class="node-icon icon-synthesizer">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          </div>
+          <div class="node-info">
+            <h4 class="node-title">Fact-Checker</h4>
+            <p class="node-role">Verification Guardrail</p>
+          </div>
+          <div class="node-status-chip" id="node3Status">Idle</div>
+          <div class="node-metric" id="node3Metric">-- ms</div>
+        </button>
+
+        <div class="graph-connector" id="connector3">
+          <div class="connector-line"></div>
+          <div class="connector-arrow">&#9654;</div>
+        </div>
+
+        <!-- Agent Node 4 -->
+        <button type="button" class="agent-node" id="agentNode4" data-agent="4">
+          <div class="node-badge">Node 04</div>
+          <div class="node-icon icon-report">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+          </div>
+          <div class="node-info">
+            <h4 class="node-title">Report Gen</h4>
+            <p class="node-role">Executive Briefing</p>
+          </div>
+          <div class="node-status-chip" id="node4Status">Idle</div>
+          <div class="node-metric" id="node4Metric">-- ms</div>
+        </button>
+      </div>
+
+      <!-- Conditional Self-Correction Cycle Edge Indicator -->
+      <div class="cycle-edge-bar" id="cycleEdgeBar">
+        <div class="cycle-edge-track">
+          <span class="cycle-label" id="cycleEdgeLabel">
+            ↺ Conditional Edge: If confidence &lt; 58%, route Node 03 → Node 01 to broaden queries &amp; re-retrieve (max 1 retry)
+          </span>
+        </div>
+      </div>
+
+      <!-- Inline Checkpoint Inspector (appears when clicking a node) -->
+      <div class="checkpoint-inspector" id="checkpointInspector" style="display: none;">
+        <div class="inspector-header">
+          <div>
+            <strong id="inspectorTitle">Checkpoint</strong>
+            <span class="inspector-meta" id="inspectorMeta"></span>
+          </div>
+          <button type="button" id="btnCloseInspector" class="btn-icon" title="Close inspector">&times;</button>
+        </div>
+        <pre class="inspector-json" id="inspectorJson"></pre>
+      </div>
+    </section>
+
+    <!-- Execution Details & Results Grid -->
+    <div class="dashboard-grid">
+      <!-- Left Column: Live Agent Stream -->
+      <div class="dashboard-col col-stream">
+        <div class="card-box">
+          <div class="card-box-header">
+            <div class="header-with-badge">
+              <h3 class="box-title">Live Reasoning Trace</h3>
+              <span class="live-tag"><span class="pulse-red"></span> SSE</span>
+            </div>
+            <button type="button" id="btnClearStream" class="btn-icon" title="Clear trace">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            </button>
+          </div>
+
+          <div class="stream-terminal" id="streamTerminal">
+            <div class="terminal-intro">
+              <p class="term-dim">// Real-time SSE events stream here during execution.</p>
+              <p class="term-dim">// Tracks node starts, similarity scores, retry cycles, and latencies.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Multi-Tab Research Artifact & Audit Views -->
+      <div class="dashboard-col col-output">
+        <div class="card-box">
+          <div class="card-box-header card-header-wrap">
+            <div class="tab-bar" role="tablist">
+              <button type="button" class="tab-btn active" data-tab="briefing" role="tab">Briefing</button>
+              <button type="button" class="tab-btn" data-tab="evidence" role="tab">Evidence <span class="tab-count" id="tabEvidenceCount">0</span></button>
+              <button type="button" class="tab-btn" data-tab="claims" role="tab">Claims Audit <span class="tab-count" id="tabClaimsCount">0</span></button>
+              <button type="button" class="tab-btn" data-tab="checkpoints" role="tab">Checkpoints</button>
+            </div>
+            <div class="report-actions" id="reportActionButtons" style="display: none;">
+              <button type="button" id="btnCopyReport" class="btn-secondary-sm">Copy .md</button>
+              <button type="button" id="btnDownloadReport" class="btn-secondary-sm">Export .md</button>
+            </div>
+          </div>
+
+          <!-- Summary Metrics Bar -->
+          <div class="metrics-bar" id="metricsBar" style="display: none;">
+            <div class="metric-card">
+              <span class="m-label">Confidence</span>
+              <span class="m-value text-accent" id="metricConfidence">--%</span>
+            </div>
+            <div class="metric-card">
+              <span class="m-label">Hallucination Risk</span>
+              <span class="m-value text-success" id="metricHallucination">--</span>
+            </div>
+            <div class="metric-card">
+              <span class="m-label">Sources</span>
+              <span class="m-value" id="metricSources">--</span>
+            </div>
+            <div class="metric-card">
+              <span class="m-label">Cycles / Retries</span>
+              <span class="m-value" id="metricRetries">0</span>
+            </div>
+            <div class="metric-card">
+              <span class="m-label">Latency</span>
+              <span class="m-value" id="metricTotalDuration">-- ms</span>
+            </div>
+          </div>
+
+          <!-- Tab Panes -->
+          <div class="tab-pane active" id="paneBriefing">
+            <div class="report-viewer" id="reportViewer">
+              <div class="report-empty-state">
+                <div class="empty-icon">
+                  <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+                </div>
+                <h4>Ready to Orchestrate</h4>
+                <p>Choose a quick prompt above—or try the <strong>Out-of-Domain</strong> preset to watch the conditional self-correction cycle activate live.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-pane" id="paneEvidence">
+            <div class="pane-scroll" id="evidenceContainer">
+              <div class="report-empty-state"><p>Run a research pipeline to inspect retrieved documents, similarity scores, and matched keywords.</p></div>
+            </div>
+          </div>
+
+          <div class="tab-pane" id="paneClaims">
+            <div class="pane-scroll" id="claimsContainer">
+              <div class="report-empty-state"><p>Run a research pipeline to audit claim-level verification verdicts and citation provenance.</p></div>
+            </div>
+          </div>
+
+          <div class="tab-pane" id="paneCheckpoints">
+            <div class="pane-scroll" id="checkpointsContainer">
+              <div class="report-empty-state"><p>State-graph checkpoints and per-node latency breakdowns appear here after a run.</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL: Knowledge Base & Vector Search Playground -->
+  <div class="modal-backdrop" id="modalDocs" role="dialog" aria-modal="true" aria-labelledby="modalDocsTitle">
+    <div class="modal-window modal-wide">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+          </div>
+          <div>
+            <h3 class="modal-title" id="modalDocsTitle">Vector Knowledge Base &amp; Search Playground</h3>
+            <p class="modal-subtitle">Persistent TF-IDF + bigram cosine store (with optional Gemini dense embeddings)</p>
+          </div>
+        </div>
+        <button type="button" class="modal-close" data-close="modalDocs" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="kb-grid">
+          <div class="kb-section">
+            <h4>Live Similarity Search Test</h4>
+            <form id="vectorSearchForm" class="form-row">
+              <input type="text" id="vectorSearchInput" placeholder="Test cosine similarity query..." required>
+              <button type="submit" class="btn-secondary-sm">Search</button>
+            </form>
+            <div id="vectorSearchResults" class="search-results-list"></div>
+          </div>
+
+          <div class="kb-section">
+            <h4>Ingest Custom Document (Persisted)</h4>
+            <form id="addDocForm" class="add-doc-form">
+              <input type="text" id="newDocTitle" placeholder="Title (e.g. Quantum Error Correction Basics)" required>
+              <textarea id="newDocContent" placeholder="Paste factual notes or paper abstract. Immediately indexed and searchable..." rows="3" required></textarea>
+              <div class="form-row">
+                <input type="text" id="newDocSource" placeholder="Source (e.g. arXiv 2025)">
+                <input type="text" id="newDocTags" placeholder="Tags (comma-separated)">
+                <button type="submit" class="btn-primary-sm">Ingest</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="kb-list-header">
+          <h4>Indexed Corpus (<span id="docsCountBadge">0</span> docs &middot; <span id="vocabCountBadge">0</span> terms)</h4>
+          <button type="button" id="btnResetDocs" class="btn-danger-sm">Reset Seed Corpus</button>
+        </div>
+        <div class="documents-list" id="documentsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Run History -->
+  <div class="modal-backdrop" id="modalHistory" role="dialog" aria-modal="true" aria-labelledby="modalHistoryTitle">
+    <div class="modal-window modal-wide">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          </div>
+          <div>
+            <h3 class="modal-title" id="modalHistoryTitle">Persisted Run History</h3>
+            <p class="modal-subtitle">Select any completed run to replay its state graph, evidence, and report</p>
+          </div>
+        </div>
+        <button type="button" class="modal-close" data-close="modalHistory" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="kb-list-header" style="margin-top: 0;">
+          <span class="modal-subtitle" id="historySummaryText">0 runs recorded</span>
+          <button type="button" id="btnClearHistory" class="btn-danger-sm">Clear History</button>
+        </div>
+        <div id="runHistoryList" class="history-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Observability & Telemetry -->
+  <div class="modal-backdrop" id="modalTelemetry" role="dialog" aria-modal="true" aria-labelledby="modalTelemetryTitle">
+    <div class="modal-window modal-wide">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+          </div>
+          <div>
+            <h3 class="modal-title" id="modalTelemetryTitle">Observability &amp; Telemetry Console</h3>
+            <p class="modal-subtitle">Aggregate pipeline KPIs, retry rates, token usage, and structured logs</p>
+          </div>
+        </div>
+        <button type="button" class="modal-close" data-close="modalTelemetry" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="telemetry-kpis" id="telemetryKpis"></div>
+        <div class="telemetry-controls">
+          <div class="filter-pills" id="logLevelFilters">
+            <button type="button" class="filter-pill active" data-level="ALL">ALL</button>
+            <button type="button" class="filter-pill" data-level="INFO">INFO</button>
+            <button type="button" class="filter-pill" data-level="WARN">WARN</button>
+            <button type="button" class="filter-pill" data-level="ERROR">ERROR</button>
+          </div>
+          <div style="display:flex; gap:0.5rem;">
+            <button type="button" id="btnRefreshLogs" class="btn-secondary-sm">Refresh</button>
+            <button type="button" id="btnClearLogs" class="btn-danger-sm">Clear Logs</button>
+          </div>
+        </div>
+        <div class="telemetry-table-wrap">
+          <table class="telemetry-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Level</th>
+                <th>Agent / Service</th>
+                <th>Action</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="telemetryLogTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: System Architecture & API Reference -->
+  <div class="modal-backdrop" id="modalArchitecture" role="dialog" aria-modal="true" aria-labelledby="modalArchTitle">
+    <div class="modal-window modal-wide">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          </div>
+          <div>
+            <h3 class="modal-title" id="modalArchTitle">System Architecture &amp; API Reference</h3>
+            <p class="modal-subtitle">Cyclical 4-agent state graph, retrieval pipeline, and dual-mode execution</p>
+          </div>
+        </div>
+        <button type="button" class="modal-close" data-close="modalArchitecture" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="guide-box highlight-box">
+          <h4>Dual-Mode Execution Guarantee</h4>
+          <p id="archEngineDetail">Checking runtime configuration...</p>
+          <p style="margin-top:0.5rem; font-size:0.84rem; color:#3d443e;">
+            Without an API key, every run uses a real <strong>smoothed TF-IDF + bigram cosine vector store</strong> and <strong>extractive claim verifier</strong> (zero fabricated answers). Setting <code>GEMINI_API_KEY</code> seamlessly upgrades planning, verification, synthesis, and dense embeddings to <strong>Google Gemini</strong>.
+          </p>
+        </div>
+
+        <div class="guide-box">
+          <h4>State-Graph Topology</h4>
+          <pre class="ascii-diagram">
+[User Topic]
+     │
+     ▼
+[Node 01: Coordinator Agent] ── sub-queries ──► [Node 02: Retrieval Agent]
+     ▲                                                  │
+     │                                           scored passages
+     │ (conditional retry if conf &lt; 58%,                ▼
+     │  bounded max 1 cycle)               [Node 03: Fact-Checker &amp; Critic]
+     └──────────────────────────────────────────────────┤
+                                                 verified claims
+                                                        ▼
+                                           [Node 04: Report Generator]
+                                                        │
+                                                        ▼
+                              [SSE Stream + Persisted Checkpoints + Markdown Briefing]
+          </pre>
+        </div>
+
+        <div class="guide-box">
+          <h4>REST &amp; Streaming API Endpoints</h4>
+          <table class="telemetry-table">
+            <thead>
+              <tr><th>Method</th><th>Endpoint</th><th>Purpose</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>GET</code></td><td><code>/api/health</code></td><td>Runtime mode, Gemini status, vector &amp; run metrics</td></tr>
+              <tr><td><code>GET</code></td><td><code>/api/research/stream?topic=...</code></td><td>Real-time SSE event stream with disconnect abort</td></tr>
+              <tr><td><code>POST</code></td><td><code>/api/research/execute</code></td><td>Synchronous REST execution returning full state &amp; checkpoints</td></tr>
+              <tr><td><code>GET</code></td><td><code>/api/research/runs</code></td><td>List persisted runs &amp; aggregate latency/confidence KPIs</td></tr>
+              <tr><td><code>GET</code></td><td><code>/api/vector/search?q=...</code></td><td>Test TF-IDF / hybrid cosine similarity live</td></tr>
+              <tr><td><code>POST / DELETE</code></td><td><code>/api/vector/documents</code></td><td>Ingest or delete documents (persisted to disk)</td></tr>
+              <tr><td><code>GET / DELETE</code></td><td><code>/api/observability/logs</code></td><td>Filterable structured agent telemetry logs</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
